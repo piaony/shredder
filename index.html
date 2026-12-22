@@ -1067,7 +1067,7 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     } else if (phase === 'shred' || phase === 'settle') {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, W, Math.max(0, slotY));
+      ctx.rect(0, Math.max(0, slotY), W, Math.max(0, H - slotY));
       ctx.clip();
       ctx.drawImage(img, box.x, box.y, box.w, box.h);
       ctx.restore();
