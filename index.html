@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>碎形 · SHRED &amp; SHAPE</title>
+<meta name="description" content="拖入一张照片，往下滑 —— 碎成纸屑，再聚成心、蝶、猫、骷髅。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6b3d'/%3E%3Ctext x='32' y='45' font-size='36' font-family='serif' text-anchor='middle' fill='%23160a05'%3E%E7%A2%8E%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 600px at 50% -10%, rgba(255, 107, 61, .10), transparent 60%),
+      radial-gradient(700px 500px at 90% 110%, rgba(90, 110, 255, .07), transparent 60%),
+      #08080a;
+    color: #f2efe9;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 22px 16px 30px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(145deg, #ff8a5c, #ff5a2b);
+    color: #160a05; display: grid; place-items: center;
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    font-weight: 700; font-size: 19px;
+    box-shadow: 0 6px 20px rgba(255, 90, 43, .35);
+  }
+  h1 {
+    margin: 0;
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    font-size: 20px; letter-spacing: .22em; font-weight: 600;
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 8px; letter-spacing: .34em; color: rgba(255, 255, 255, .38);
+  }
+  .local-tag {
+    font-size: 10px; letter-spacing: .12em; color: rgba(255, 255, 255, .4);
+    border: 1px solid rgba(255, 255, 255, .12);
+    padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .stage {
+    position: relative; width: 100%; aspect-ratio: 4 / 5;
+    border-radius: 24px; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    cursor: grab;
+    background: radial-gradient(120% 80% at 50% 0%, #1e2026 0%, #121317 45%, #0a0a0c 100%);
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+  }
+  .stage.grabbing { cursor: grabbing; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(90% 70% at 50% 40%, transparent 55%, rgba(0, 0, 0, .45) 100%);
+  }
+  .hint {
+    position: absolute; left: 50%; bottom: 22px;
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 9px;
+    padding: 10px 16px; border-radius: 999px;
+    background: rgba(8, 8, 10, .55);
+    border: 1px solid rgba(255, 255, 255, .12);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font-size: 12px; letter-spacing: .14em; color: rgba(255, 255, 255, .78);
+    pointer-events: none; z-index: 5; white-space: nowrap;
+    transition: opacity .35s, transform .35s;
+  }
+  .hint.off { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  .arrow {
+    width: 9px; height: 9px;
+    border-right: 1.5px solid #ff8a5c;
+    border-bottom: 1.5px solid #ff8a5c;
+    transform: rotate(45deg);
+    animation: drop 1.4s ease-in-out infinite;
+  }
+  @keyframes drop {
+    0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: .4; }
+    50% { transform: rotate(45deg) translate(3px, 3px); opacity: 1; }
+  }
+  .shape-tag {
+    position: absolute; left: 18px; bottom: 16px; z-index: 5;
+    display: flex; flex-direction: column; gap: 2px;
+    opacity: 0; pointer-events: none;
+  }
+  .shape-tag span { font-size: 9px; letter-spacing: .32em; color: rgba(255, 255, 255, .45); }
+  .shape-tag b {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    font-weight: 600; font-size: 30px; line-height: 1.05; color: #fff;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, .7);
+  }
+  .drop {
+    position: absolute; inset: 0; z-index: 6;
+    display: grid; place-items: center;
+    background: rgba(8, 8, 10, .72);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 16px; letter-spacing: .2em; color: #fff;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .stage.dragging .drop { opacity: 1; }
+  .panel { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 9px; }
+  .btn {
+    flex: 1; appearance: none; padding: 13px 8px; border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    background: rgba(255, 255, 255, .045); color: #f2efe9;
+    font: inherit; font-size: 14px; letter-spacing: .06em; cursor: pointer;
+    white-space: nowrap; transition: background .2s, transform .12s, opacity .2s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .1); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary {
+    background: linear-gradient(180deg, #ff8a5c, #ff6233);
+    color: #1a0b04; border-color: transparent; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(255, 98, 51, .25);
+  }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { flex: 0 0 78px; background: transparent; color: rgba(255, 255, 255, .55); }
+  .shapes { display: flex; align-items: center; gap: 12px; }
+  .shapes .label { font-size: 11px; letter-spacing: .22em; color: rgba(255, 255, 255, .42); white-space: nowrap; }
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chip {
+    appearance: none; display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .14); background: transparent;
+    color: rgba(255, 255, 255, .72); font: inherit; font-size: 13px;
+    cursor: pointer; transition: background .18s, color .18s, border-color .18s;
+  }
+  .chip i { font-style: normal; font-size: 9px; opacity: .45; letter-spacing: .04em; }
+  .chip:hover { border-color: rgba(255, 255, 255, .35); }
+  .chip.on { background: #f2efe9; color: #0c0c0e; border-color: #f2efe9; font-weight: 600; }
+  .chip.on i { opacity: .5; }
+  footer {
+    margin-top: 16px; text-align: center;
+    font-size: 11px; letter-spacing: .06em; color: rgba(255, 255, 255, .3); line-height: 1.6;
+  }
+  @media (max-width: 380px) {
+    .app { padding: 16px 12px 24px; }
+    h1 { font-size: 18px; }
+    .logo { width: 34px; height: 34px; }
+    .local-tag { font-size: 9px; padding: 5px 8px; }
+    .btn { font-size: 13px; padding: 12px 6px; }
+    .btn.ghost { flex-basis: 66px; }
+    .shapes { gap: 8px; }
+    .chip { padding: 7px 11px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="logo">碎</span>
+      <div>
+        <h1>碎形</h1>
+        <p>SHRED &amp; SHAPE</p>
+      </div>
+    </div>
+    <span class="local-tag">本地处理 · 不上传</span>
+  </header>
+
+  <main>
+    <section class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="hint" id="hint"><span>按住画面 · 向下滑</span><i class="arrow"></i></div>
+      <div class="shape-tag" id="shapeTag"><span>重聚形态</span><b id="shapeName">蝶</b></div>
+      <div class="drop" id="dropMask">松手 · 开始粉碎</div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <button class="btn primary" id="uploadBtn" type="button">上传图片</button>
+        <button class="btn" id="shredBtn" type="button">一键粉碎</button>
+        <button class="btn ghost" id="resetBtn" type="button">还原</button>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div class="shapes">
+        <span class="label">重聚形态</span>
+        <div class="chips" id="chips"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>拖入 / 粘贴图片也可以 · 所有粉碎都只发生在这台设备的浏览器里</footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const stageEl = document.getElementById('stage');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const hintEl = document.getElementById('hint');
+  const shapeTagEl = document.getElementById('shapeTag');
+  const shapeNameEl = document.getElementById('shapeName');
+  const chipsEl = document.getElementById('chips');
+  const fileInput = document.getElementById('file');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const shredBtn = document.getElementById('shredBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  let W = 0, H = 0, DPR = 1;
+  let img = null;
+  let box = { x: 0, y: 0, w: 0, h: 0 };
+  let particles = [];
+  let phase = 'idle';           // idle | shred | settle | gather | done | return
+  let slotY = 0, slotY0 = 0, slotY1 = 0;
+  let shapeId = 'butterfly';
+  let barA = 1, barTarget = 1, labelA = 0, labelTarget = 0;
+  let drag = null, auto = null, wheelAt = -9;
+  let settleAt = 0;
+  let gather = null, returnAnim = null;
+  let time = 0, last = 0;
+  let floorY = 0;
+  let pendingAuto = false;
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  /* ------------------------------------------------------------------ */
+  /*  目标形态（归一化坐标 [-1,1]，y 向下）                               */
+  /* ------------------------------------------------------------------ */
+  const SHAPES = {
+    heart: {
+      name: '心',
+      draw(g) {
+        g.beginPath();
+        g.moveTo(0, 0.86);
+        g.bezierCurveTo(-0.3, 0.62, -0.96, 0.2, -0.96, -0.34);
+        g.bezierCurveTo(-0.96, -0.78, -0.4, -0.96, 0, -0.56);
+        g.bezierCurveTo(0.4, -0.96, 0.96, -0.78, 0.96, -0.34);
+        g.bezierCurveTo(0.96, 0.2, 0.3, 0.62, 0, 0.86);
+        g.closePath();
+        g.fill();
+      }
+    },
+    butterfly: {
+      name: '蝶',
+      draw(g) {
+        g.beginPath(); g.ellipse(0, 0.05, 0.07, 0.42, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(0, -0.43, 0.085, 0, Math.PI * 2); g.fill();
+        for (const s of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(0.03 * s, -0.18);
+          g.bezierCurveTo(0.2 * s, -0.5, 0.5 * s, -0.95, 0.9 * s, -0.86);
+          g.bezierCurveTo(0.98 * s, -0.55, 0.86 * s, -0.2, 0.62 * s, -0.04);
+          g.bezierCurveTo(0.42 * s, 0.06, 0.16 * s, 0.03, 0.03 * s, -0.04);
+          g.closePath(); g.fill();
+          g.beginPath();
+          g.moveTo(0.03 * s, 0.0);
+          g.bezierCurveTo(0.34 * s, 0.02, 0.72 * s, 0.3, 0.64 * s, 0.62);
+          g.bezierCurveTo(0.55 * s, 0.9, 0.2 * s, 0.74, 0.03 * s, 0.3);
+          g.closePath(); g.fill();
+        }
+        g.lineWidth = 0.05; g.lineCap = 'round';
+        for (const s of [-1, 1]) {
+          g.beginPath(); g.moveTo(0.03 * s, -0.48); g.quadraticCurveTo(0.2 * s, -0.78, 0.42 * s, -0.86); g.stroke();
+          g.beginPath(); g.arc(0.43 * s, -0.86, 0.05, 0, Math.PI * 2); g.fill();
+        }
+        // 翅膀上的镂空斑点，让碎片蝶更易辨认
+        g.globalCompositeOperation = 'destination-out';
+        for (const s of [-1, 1]) {
+          g.beginPath(); g.arc(0.48 * s, -0.46, 0.095, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(0.38 * s, 0.44, 0.06, 0, Math.PI * 2); g.fill();
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+    },
+    cat: {
+      name: '猫',
+      draw(g) {
+        g.beginPath();
+        g.moveTo(-0.78, -0.22); g.lineTo(-0.66, -0.86); g.lineTo(-0.26, -0.5);
+        g.quadraticCurveTo(0, -0.62, 0.26, -0.5);
+        g.lineTo(0.66, -0.86); g.lineTo(0.78, -0.22);
+        g.bezierCurveTo(0.98, 0.06, 0.94, 0.6, 0.5, 0.76);
+        g.quadraticCurveTo(0, 0.92, -0.5, 0.76);
+        g.bezierCurveTo(-0.94, 0.6, -0.98, 0.06, -0.78, -0.22);
+        g.closePath();
+        for (const s of [-1, 1]) {
+          g.moveTo(s * 0.34 + 0.13, 0.02);
+          g.ellipse(s * 0.34, 0.02, 0.13, 0.18, s * 0.28, 0, Math.PI * 2);
+        }
+        g.moveTo(0, 0.36); g.lineTo(0.075, 0.27); g.lineTo(-0.075, 0.27); g.closePath();
+        g.fill('evenodd');
+      }
+    },
+    skull: {
+      name: '骷髅',
+      draw(g) {
+        g.beginPath();
+        g.moveTo(-0.66, 0.12);
+        g.bezierCurveTo(-0.92, -0.3, -0.66, -0.88, 0, -0.88);
+        g.bezierCurveTo(0.66, -0.88, 0.92, -0.3, 0.66, 0.12);
+        g.bezierCurveTo(0.62, 0.3, 0.46, 0.34, 0.44, 0.42);
+        g.lineTo(0.44, 0.74);
+        g.quadraticCurveTo(0.4, 0.9, 0.22, 0.9);
+        g.lineTo(-0.22, 0.9);
+        g.quadraticCurveTo(-0.4, 0.9, -0.44, 0.74);
+        g.lineTo(-0.44, 0.42);
+        g.bezierCurveTo(-0.46, 0.34, -0.62, 0.3, -0.66, 0.12);
+        g.closePath();
+        for (const s of [-1, 1]) {
+          g.moveTo(s * 0.28 + 0.19, -0.12);
+          g.ellipse(s * 0.28, -0.12, 0.19, 0.22, 0, 0, Math.PI * 2);
+        }
+        g.moveTo(0, 0.2); g.lineTo(0.1, 0.38); g.lineTo(0, 0.34); g.lineTo(-0.1, 0.38); g.closePath();
+        for (const x of [-0.2, 0, 0.2]) g.rect(x - 0.032, 0.6, 0.064, 0.32);
+        g.fill('evenodd');
+      }
+    }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /*  形态采样                                                           */
+  /* ------------------------------------------------------------------ */
+  const shapeCv = document.createElement('canvas');
+  shapeCv.width = shapeCv.height = 512;
+  const shapeCtx = shapeCv.getContext('2d', { willReadFrequently: true });
+
+  function sampleShape(id, cx, cy, size, n) {
+    const g = shapeCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, 512, 512);
+    g.save();
+    g.translate(256, 256);
+    g.scale(236, 236);
+    g.fillStyle = '#fff';
+    g.strokeStyle = '#fff';
+    SHAPES[id].draw(g);
+    g.restore();
+
+    const data = g.getImageData(0, 0, 512, 512).data;
+    const step = 3;
+    const cand = [];
+    for (let y = 0; y < 512; y += step) {
+      for (let x = 0; x < 512; x += step) {
+        if (data[(y * 512 + x) * 4 + 3] > 120) {
+          cand.push([x + Math.random() * step, y + Math.random() * step]);
+        }
+      }
+    }
+    for (let i = cand.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp;
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const c = cand[i % cand.length];
+      const extra = i >= cand.length ? (Math.random() - 0.5) * step * 2 : 0;
+      pts.push({
+        x: cx - size / 2 + (c[0] + extra) / 512 * size,
+        y: cy - size / 2 + (c[1] + extra) / 512 * size
+      });
+    }
+    return pts;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  默认演示图（本地程序化绘制）                                        */
+  /* ------------------------------------------------------------------ */
+  function makeDemo() {
+    const c = document.createElement('canvas');
+    c.width = 900; c.height = 1080;
+    const g = c.getContext('2d');
+
+    const sky = g.createLinearGradient(0, 0, 0, 700);
+    sky.addColorStop(0, '#141a3a');
+    sky.addColorStop(0.35, '#5b2f63');
+    sky.addColorStop(0.62, '#d05a5a');
+    sky.addColorStop(0.82, '#ff9a5c');
+    sky.addColorStop(1, '#ffd08a');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 900, 1080);
+
+    for (let i = 0; i < 130; i++) {
+      const x = Math.random() * 900, y = Math.random() * 430;
+      g.globalAlpha = Math.random() * 0.7 + 0.15;
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(x, y, Math.random() * 1.8 + 0.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    const sx = 620, sy = 560, r = 110;
+    const glow = g.createRadialGradient(sx, sy, r * 0.2, sx, sy, r * 3.2);
+    glow.addColorStop(0, 'rgba(255,225,150,0.95)');
+    glow.addColorStop(0.35, 'rgba(255,170,90,0.45)');
+    glow.addColorStop(1, 'rgba(255,120,60,0)');
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(sx, sy, r * 3.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffe9b0';
+    g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+
+    const sea = g.createLinearGradient(0, 660, 0, 1080);
+    sea.addColorStop(0, '#b04a55');
+    sea.addColorStop(0.3, '#5b2a52');
+    sea.addColorStop(1, '#141a33');
+    g.fillStyle = sea;
+    g.fillRect(0, 660, 900, 420);
+
+    for (let i = 0; i < 26; i++) {
+      const y = 682 + i * 14;
+      const w = 260 * (1 - i / 30) + Math.random() * 30;
+      g.globalAlpha = Math.max(0, 0.55 - i * 0.015);
+      g.fillStyle = '#ffcf8a';
+      g.beginPath();
+      g.ellipse(sx + (Math.random() - 0.5) * 30, y, w / 2, 3 + Math.random() * 3, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    g.fillStyle = '#2a1c3a';
+    g.beginPath();
+    g.moveTo(0, 700);
+    g.quadraticCurveTo(150, 560, 330, 680);
+    g.quadraticCurveTo(430, 730, 520, 700);
+    g.quadraticCurveTo(700, 640, 900, 690);
+    g.lineTo(900, 1080); g.lineTo(0, 1080); g.closePath(); g.fill();
+
+    g.fillStyle = '#1b1230';
+    g.beginPath();
+    g.moveTo(0, 760);
+    g.quadraticCurveTo(200, 680, 420, 760);
+    g.quadraticCurveTo(650, 820, 900, 740);
+    g.lineTo(900, 1080); g.lineTo(0, 1080); g.closePath(); g.fill();
+
+    g.strokeStyle = 'rgba(20,10,30,0.85)';
+    g.lineWidth = 4; g.lineCap = 'round';
+    const birds = [[220, 260, 26], [300, 220, 18], [370, 300, 22], [170, 340, 16], [470, 250, 14]];
+    for (const [bx, by, s] of birds) {
+      g.beginPath();
+      g.moveTo(bx - s, by);
+      g.quadraticCurveTo(bx - s / 2, by - s * 0.6, bx, by);
+      g.quadraticCurveTo(bx + s / 2, by - s * 0.6, bx + s, by);
+      g.stroke();
+    }
+
+    const vg = g.createRadialGradient(450, 540, 300, 450, 540, 720);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.35)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, 900, 1080);
+    return c;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  场景构建                                                           */
+  /* ------------------------------------------------------------------ */
+  function fitBox() {
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const s = Math.min((W * 0.72) / iw, (H * 0.54) / ih);
+    const w = iw * s, h = ih * s;
+    return { x: (W - w) / 2, y: H * 0.42 - h / 2, w, h };
+  }
+
+  function buildParticles() {
+    const target = W < 420 ? 1900 : 2900;
+    const pw = Math.max(1, Math.round(box.w));
+    const ph = Math.max(1, Math.round(box.h));
+    const c = document.createElement('canvas');
+    c.width = pw; c.height = ph;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, pw, ph);
+    const data = g.getImageData(0, 0, pw, ph).data;
+
+    const cell = Math.sqrt((pw * ph) / target);
+    const nx = Math.max(1, Math.round(pw / cell));
+    const ny = Math.max(1, Math.round(ph / cell));
+    const cw = pw / nx, ch = ph / ny;
+    const list = [];
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const px = Math.min(pw - 1, Math.floor((i + 0.5) * cw));
+        const py = Math.min(ph - 1, Math.floor((j + 0.5) * ch));
+        const k = (py * pw + px) * 4;
+        if (data[k + 3] < 24) continue;
+        const hx = box.x + (i + 0.5) * cw;
+        const hy = box.y + (j + 0.5) * ch;
+        list.push({
+          hx, hy, x: hx, y: hy, vx: 0, vy: 0, rot: 0, vr: 0,
+          w: cw * 0.82, h: ch * 1.55,
+          color: `rgb(${data[k]},${data[k + 1]},${data[k + 2]})`,
+          released: false, asleep: false,
+          floor: floorY - Math.random() * Math.random() * 46,
+          ph: Math.random() * Math.PI * 2,
+          tx: 0, ty: 0, tr: 0, gx0: 0, gy0: 0, rot0: 0,
+          delay: 0, dur: 1, cpx: 0, cpy: 0
+        });
+      }
+    }
+    particles = list;
+  }
+
+  function buildScene() {
+    if (!img) return;
+    box = fitBox();
+    slotY0 = Math.max(34, box.y - 16);
+    slotY1 = Math.min(H - 4, box.y + box.h + 30);
+    floorY = H - 10;
+    slotY = slotY0;
+    buildParticles();
+    phase = 'idle';
+    barA = 1; barTarget = 1;
+    labelA = 0; labelTarget = 0;
+    drag = null; auto = null; gather = null; returnAnim = null; pendingAuto = false;
+    stageEl.classList.remove('grabbing');
+    hintShow(true);
+    updateShapeTag();
+    syncChips();
+  }
+
+  function hintShow(on) { hintEl.classList.toggle('off', !on); }
+
+  function updateShapeTag() { shapeNameEl.textContent = SHAPES[shapeId].name; }
+
+  function syncChips() {
+    Array.prototype.forEach.call(chipsEl.children, el => {
+      el.classList.toggle('on', el.dataset.id === shapeId);
+    });
+  }
+
+  function buildChips() {
+    Object.keys(SHAPES).forEach((id, i) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.dataset.id = id;
+      b.innerHTML = '<i>0' + (i + 1) + '</i>' + SHAPES[id].name;
+      b.addEventListener('click', () => setShape(id));
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function setShape(id) {
+    if (!SHAPES[id] || id === shapeId) return;
+    shapeId = id;
+    updateShapeTag();
+    syncChips();
+    if (phase === 'done' || phase === 'gather') startGather();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  粉碎 / 重聚                                                         */
+  /* ------------------------------------------------------------------ */
+  function releasePass() {
+    for (const p of particles) {
+      if (p.released) continue;
+      if (p.hy < slotY - 1) {
+        p.released = true;
+        p.asleep = false;
+        p.x = p.hx + (Math.random() - 0.5) * 2;
+        p.y = slotY + 1 + Math.random() * 3;
+        p.vx = (Math.random() - 0.5) * 34;
+        p.vy = 26 + Math.random() * 70;
+        p.rot = (Math.random() - 0.5) * 0.25;
+        p.vr = (Math.random() - 0.5) * 7;
+      }
+    }
+  }
+
+  function physics(dt) {
+    for (const p of particles) {
+      if (!p.released || p.asleep) continue;
+      p.vy += 1500 * dt;
+      p.vx *= Math.max(0, 1 - 0.6 * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      if (p.y >= p.floor) {
+        p.y = p.floor;
+        if (p.vy > 90) {
+          p.vy *= -0.26;
+          p.vx *= 0.7;
+          p.vr *= 0.5;
+        } else {
+          p.vy = 0;
+          p.vx *= Math.max(0, 1 - 6 * dt);
+          p.vr *= Math.max(0, 1 - 8 * dt);
+          if (Math.abs(p.vx) < 5 && Math.abs(p.vr) < 0.15) {
+            p.vx = 0; p.vr = 0; p.asleep = true;
+          }
+        }
+      }
+      if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.35; }
+      if (p.x > W - 6) { p.x = W - 6; p.vx = -Math.abs(p.vx) * 0.35; }
+    }
+  }
+
+  function startAuto(dur) {
+    if (phase !== 'shred') return;
+    auto = { from: slotY, t: 0, dur: dur || 0.5 };
+    hintShow(false);
+  }
+
+  function finishShred() {
+    if (phase !== 'shred') return;
+    slotY = slotY1;
+    releasePass();
+    phase = 'settle';
+    settleAt = time + 0.42;
+    auto = null;
+    drag = null;
+    stageEl.classList.remove('grabbing');
+  }
+
+  function startGather() {
+    if (!particles.length) return;
+    const cx = W / 2, cy = H * 0.54;
+    const size = Math.min(W * 0.74, H * 0.58);
+    const pts = sampleShape(shapeId, cx, cy, size, particles.length);
+    const ang = (x, y) => Math.atan2(y - cy, x - cx);
+    const ps = particles.slice().sort((a, b) => ang(a.x, a.y) - ang(b.x, b.y));
+    pts.sort((a, b) => ang(a.x, a.y) - ang(b.x, b.y));
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i], t = pts[i];
+      p.gx0 = p.x; p.gy0 = p.y;
+      p.tx = t.x; p.ty = t.y;
+      p.rot0 = p.rot;
+      p.tr = (Math.random() - 0.5) * 0.5;
+      p.delay = Math.random() * 0.26;
+      p.dur = 0.88 + Math.random() * 0.48;
+      const dx = t.x - p.x, dy = t.y - p.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const k = (Math.random() < 0.5 ? -1 : 1) * (0.14 + Math.random() * 0.34) * len;
+      p.cpx = (p.x + t.x) / 2 - (dy / len) * k;
+      p.cpy = (p.y + t.y) / 2 + (dx / len) * k;
+    }
+    gather = { t: 0, dur: 1.66 };
+    phase = 'gather';
+    labelTarget = 0;
+    barTarget = 0;
+  }
+
+  function resetScene(chain) {
+    if (!img || !particles.length) return;
+    pendingAuto = !!chain;
+    if (phase === 'idle') {
+      if (chain) { phase = 'shred'; hintShow(false); startAuto(0.55); }
+      return;
+    }
+    phase = 'return';
+    barTarget = 0; labelTarget = 0;
+    returnAnim = { t: 0, dur: 1.12 };
+    auto = null; drag = null; gather = null;
+    slotY = slotY0;
+    stageEl.classList.remove('grabbing');
+    for (const p of particles) {
+      p.released = true;
+      p.gx0 = p.x; p.gy0 = p.y;
+      p.tx = p.hx; p.ty = p.hy;
+      p.rot0 = p.rot; p.tr = 0;
+      p.delay = Math.random() * 0.12;
+      p.dur = 0.72 + Math.random() * 0.26;
+      const dx = p.tx - p.gx0, dy = p.ty - p.gy0;
+      const len = Math.hypot(dx, dy) || 1;
+      const k = (Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.16) * len;
+      p.cpx = (p.gx0 + p.tx) / 2 - (dy / len) * k;
+      p.cpy = (p.gy0 + p.ty) / 2 + (dx / len) * k;
+    }
+    hintShow(false);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  每帧更新                                                           */
+  /* ------------------------------------------------------------------ */
+  function update(dt) {
+    barA += (barTarget - barA) * Math.min(1, dt * 9);
+    labelA += (labelTarget - labelA) * Math.min(1, dt * 7);
+    shapeTagEl.style.opacity = labelA.toFixed(3);
+
+    if (phase === 'shred') {
+      if (auto) {
+        auto.t += dt;
+        const k = Math.min(1, auto.t / auto.dur);
+        slotY = lerp(auto.from, slotY1, easeInOutCubic(k));
+        releasePass();
+        if (k >= 1) finishShred();
+      } else if (!drag && slotY > slotY0 + 0.5 && time - wheelAt > 0.22) {
+        startAuto(0.45);
+      }
+    }
+
+    if (phase === 'shred' || phase === 'settle') physics(dt);
+
+    if (phase === 'settle' && time >= settleAt) startGather();
+
+    if (phase === 'gather' && gather) {
+      gather.t += dt;
+      for (const p of particles) {
+        const k = clamp((gather.t - p.delay) / p.dur, 0, 1);
+        const e = easeInOutCubic(k);
+        const mt = 1 - e;
+        p.x = mt * mt * p.gx0 + 2 * mt * e * p.cpx + e * e * p.tx;
+        p.y = mt * mt * p.gy0 + 2 * mt * e * p.cpy + e * e * p.ty;
+        p.rot = p.rot0 + (p.tr - p.rot0) * e;
+      }
+      if (gather.t >= gather.dur) {
+        phase = 'done';
+        labelTarget = 1;
+        for (const p of particles) { p.x = p.tx; p.y = p.ty; p.rot = p.tr; }
+      }
+    }
+
+    if (phase === 'done') {
+      for (const p of particles) {
+        p.x = p.tx + Math.sin(time * 0.9 + p.ph) * 0.55;
+        p.y = p.ty + Math.cos(time * 1.1 + p.ph) * 0.55;
+      }
+    }
+
+    if (phase === 'return' && returnAnim) {
+      returnAnim.t += dt;
+      for (const p of particles) {
+        const k = clamp((returnAnim.t - p.delay) / p.dur, 0, 1);
+        const e = easeInOutCubic(k);
+        const mt = 1 - e;
+        p.x = mt * mt * p.gx0 + 2 * mt * e * p.cpx + e * e * p.tx;
+        p.y = mt * mt * p.gy0 + 2 * mt * e * p.cpy + e * e * p.ty;
+        p.rot = p.rot0 + (p.tr - p.rot0) * e;
+      }
+      if (returnAnim.t >= 1.08) {
+        phase = 'idle';
+        for (const p of particles) {
+          p.released = false;
+          p.x = p.hx; p.y = p.hy; p.rot = 0;
+          p.vx = 0; p.vy = 0; p.vr = 0;
+        }
+        barTarget = 1;
+        labelTarget = 0;
+        hintShow(true);
+        if (pendingAuto) {
+          pendingAuto = false;
+          phase = 'shred';
+          hintShow(false);
+          startAuto(0.55);
+        }
+      }
+    }
+
+    const btnLabel = phase === 'done' ? '再来一次' : '一键粉碎';
+    if (shredBtn.textContent !== btnLabel) shredBtn.textContent = btnLabel;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  渲染                                                               */
+  /* ------------------------------------------------------------------ */
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawParticles(all) {
+    for (const p of particles) {
+      if (!all && !p.released) continue;
+      const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
+      ctx.setTransform(DPR * cos, DPR * sin, -DPR * sin, DPR * cos, DPR * p.x, DPR * p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function drawBar(alpha) {
+    if (alpha <= 0.015) return;
+    const bh = 30;
+    const x0 = Math.max(8, box.x - 22);
+    const x1 = Math.min(W - 8, box.x + box.w + 22);
+    const w = x1 - x0;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
+    const g = ctx.createLinearGradient(0, slotY - bh, 0, slotY);
+    g.addColorStop(0, '#565a63');
+    g.addColorStop(0.18, '#2f3239');
+    g.addColorStop(0.75, '#17191d');
+    g.addColorStop(1, '#0c0d10');
+    ctx.fillStyle = g;
+    rr(x0, slotY - bh, w, bh, 9);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    rr(x0 + 10, slotY - bh + 2, w - 20, 1.4, 1);
+    ctx.fill();
+
+    ctx.fillStyle = '#040405';
+    rr(x0 + 8, slotY - 9, w - 16, 7, 3.5);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff6b3d';
+    ctx.beginPath();
+    ctx.arc(x0 + 17, slotY - 19, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = '600 8px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('S H R E D D E R', x0 + w / 2, slotY - 19);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x1 - 30 + i * 7, slotY - 22, 3, 6);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!img) return;
+
+    if (phase === 'idle') {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 34;
+      ctx.shadowOffsetY = 16;
+      ctx.drawImage(img, box.x, box.y, box.w, box.h);
+      ctx.restore();
+      drawBar(barA);
+    } else if (phase === 'shred' || phase === 'settle') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, Math.max(0, slotY));
+      ctx.clip();
+      ctx.drawImage(img, box.x, box.y, box.w, box.h);
+      ctx.restore();
+      drawParticles(false);
+      drawBar(barA);
+    } else {
+      drawParticles(true);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  交互                                                               */
+  /* ------------------------------------------------------------------ */
+  stageEl.addEventListener('pointerdown', e => {
+    if (!img) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (phase !== 'idle') return;
+    e.preventDefault();
+    try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
+    drag = { id: e.pointerId, y0: e.clientY, slot0: slotY0 };
+    phase = 'shred';
+    auto = null;
+    hintShow(false);
+    stageEl.classList.add('grabbing');
+  });
+
+  stageEl.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y0;
+    slotY = clamp(drag.slot0 + dy, slotY0, slotY1);
+    releasePass();
+    if (slotY >= slotY1) finishShred();
+  });
+
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    stageEl.classList.remove('grabbing');
+    if (phase === 'shred') {
+      if (slotY >= slotY1) finishShred();
+      else startAuto(0.42);
+    }
+  }
+  stageEl.addEventListener('pointerup', endDrag);
+  stageEl.addEventListener('pointercancel', endDrag);
+
+  stageEl.addEventListener('wheel', e => {
+    if (!img) return;
+    if (e.deltaY <= 0) return;
+    e.preventDefault();
+    if (phase === 'idle') {
+      phase = 'shred';
+      auto = null;
+      hintShow(false);
+    }
+    if (phase !== 'shred') return;
+    const step = Math.min(90, Math.max(8, e.deltaY)) * 1.15;
+    slotY = Math.min(slotY1, slotY + step);
+    releasePass();
+    wheelAt = time;
+    if (slotY >= slotY1) finishShred();
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.target && ['INPUT', 'TEXTAREA', 'BUTTON'].indexOf(e.target.tagName) >= 0) return;
+    if (phase === 'idle' && img) {
+      e.preventDefault();
+      phase = 'shred';
+      hintShow(false);
+      startAuto(0.5);
+    }
+  });
+
+  /* 按钮 */
+  uploadBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+  shredBtn.addEventListener('click', () => {
+    if (!img) return;
+    if (phase === 'idle') {
+      phase = 'shred';
+      hintShow(false);
+      startAuto(0.55);
+    } else if (phase === 'done') {
+      resetScene(true);
+    } else if (phase === 'shred' && !auto && !drag) {
+      startAuto(0.4);
+    }
+  });
+  resetBtn.addEventListener('click', () => resetScene(false));
+
+  /* 文件加载 */
+  function loadFile(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      img = im;
+      URL.revokeObjectURL(url);
+      buildScene();
+    };
+    im.onerror = () => URL.revokeObjectURL(url);
+    im.src = url;
+  }
+
+  /* 拖放 */
+  ['dragenter', 'dragover'].forEach(ev => {
+    stageEl.addEventListener(ev, e => {
+      e.preventDefault();
+      stageEl.classList.add('dragging');
+    });
+  });
+  stageEl.addEventListener('dragleave', e => {
+    if (e.target === stageEl) stageEl.classList.remove('dragging');
+  });
+  stageEl.addEventListener('drop', e => {
+    e.preventDefault();
+    stageEl.classList.remove('dragging');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+  ['dragover', 'drop'].forEach(ev => {
+    window.addEventListener(ev, e => e.preventDefault());
+  });
+
+  /* 粘贴 */
+  window.addEventListener('paste', e => {
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+      if (it.type && it.type.indexOf('image/') === 0) {
+        const f = it.getAsFile();
+        if (f) { loadFile(f); break; }
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /*  尺寸与主循环                                                        */
+  /* ------------------------------------------------------------------ */
+  function resizeNow() {
+    const r = stageEl.getBoundingClientRect();
+    const nw = Math.max(200, Math.round(r.width));
+    const nh = Math.max(240, Math.round(r.height));
+    if (nw === W && nh === H) return;
+    W = nw; H = nh;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    if (img) buildScene();
+  }
+
+  let roTimer = 0;
+  const ro = new ResizeObserver(() => {
+    clearTimeout(roTimer);
+    roTimer = setTimeout(resizeNow, 80);
+  });
+  ro.observe(stageEl);
+
+  function frame(now) {
+    if (!last) last = now;
+    const dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    time += dt;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  buildChips();
+  img = makeDemo();
+  resizeNow();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
