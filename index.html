@@ -1337,6 +1337,43 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     return parts.join('');
   }
 
+  /* 主云端：piaony 的 Supabase 项目（表 shredder_shares，anon 只读/只插） */
+  const SB_URL = 'https://kwkewmhmxyjmzdjyutwa.supabase.co';
+  const SB_KEY = 'sb_publishable_tyeDf4FmwSW6j7C7s0Gdfg_Me5HqXkV';
+  const SB_TABLE = 'shredder_shares';
+  const SB_HEADERS = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+
+  function makeShareId() {
+    let id = '';
+    try {
+      const bytes = crypto.getRandomValues(new Uint8Array(9));
+      id = toB64url(bytes).replace(/[^A-Za-z0-9]/g, '');
+    } catch (e) {}
+    if (id.length < 8) id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^A-Za-z0-9]/g, '');
+    return id.slice(0, 12);
+  }
+
+  async function uploadSupabase(data) {
+    const id = makeShareId();
+    const res = await fetch(SB_URL + '/rest/v1/' + SB_TABLE, {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, SB_HEADERS),
+      body: JSON.stringify({ id: id, data: data })
+    });
+    if (!res.ok) throw new Error('supabase ' + res.status);
+    return id;
+  }
+
+  async function fetchSupabase(id) {
+    const res = await fetch(SB_URL + '/rest/v1/' + SB_TABLE + '?id=eq.' + encodeURIComponent(id) + '&select=data', {
+      headers: SB_HEADERS
+    });
+    if (!res.ok) throw new Error('supabase ' + res.status);
+    const rows = await res.json();
+    if (!rows || !rows.length || typeof rows[0].data !== 'string') throw new Error('not found');
+    return rows[0].data;
+  }
+
   function drawQR(text) {
     try {
       const qr = QRLib(0, 'M');
@@ -1459,12 +1496,20 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       const enc = await encryptPayload(payload);
       let url = '';
       let cloudOk = true;
+      let via = '';
       try {
-        const ids = await uploadCloud(enc.data);
-        url = SHARE_BASE + '#s=' + ids.join('.') + (enc.key ? '&k=' + enc.key : '');
+        const id = await uploadSupabase(enc.data);
+        via = 'supabase';
+        url = SHARE_BASE + '#s=' + id + (enc.key ? '&k=' + enc.key : '');
       } catch (e) {
-        cloudOk = false;
-        url = SHARE_BASE + '#d=' + enc.data + (enc.key ? '&k=' + enc.key : '');
+        try {
+          const ids = await uploadCloud(enc.data);
+          via = 'dpaste';
+          url = SHARE_BASE + '#s=' + ids.join('.') + (enc.key ? '&k=' + enc.key : '');
+        } catch (e2) {
+          cloudOk = false;
+          url = SHARE_BASE + '#d=' + enc.data + (enc.key ? '&k=' + enc.key : '');
+        }
       }
       currentShareUrl = url;
       lastShareSig = sig;
@@ -1473,7 +1518,9 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       copyLinkBtn.disabled = false;
       if (cloudOk) {
         drawQR(url);
-        shareStatus.textContent = '已存入云端 · 扫码或打开链接即可';
+        shareStatus.textContent = via === 'supabase'
+          ? '已存入云端（Supabase）· 扫码或打开链接即可'
+          : '已存入云端（备用通道）· 扫码或打开链接即可';
       } else if (url.length <= 2200 && drawQR(url)) {
         shareStatus.textContent = '云端暂不可用，已生成离线链接';
       } else {
@@ -1519,7 +1566,11 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     try {
       let data;
       if (d) data = d;
-      else data = await fetchCloud(s.split('.'));
+      else if (s.indexOf('.') >= 0) data = await fetchCloud(s.split('.'));
+      else {
+        try { data = await fetchSupabase(s); }
+        catch (e1) { data = await fetchCloud([s]); }
+      }
       const json = await decryptPayload(data, p.get('k') || '');
       const payload = JSON.parse(json);
       if (!payload || !payload.img) throw new Error('bad payload');
@@ -1551,6 +1602,7 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
         }
       }, 900);
     } catch (e) {
+      console.warn('share load failed:', e);
       loadingEl.classList.remove('on');
       const sp = hintEl.querySelector('span');
       if (sp) sp.textContent = '分享内容打不开了';
