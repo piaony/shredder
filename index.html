@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#08080a">
-<title>碎形 · SHRED &amp; SHAPE</title>
+<title>见信好 · SHRED &amp; SHAPE</title>
 <meta name="description" content="拖入一张照片，往下滑 —— 碎成纸屑，再聚成心、蝶、猫、骷髅。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6b3d'/%3E%3Ctext x='32' y='45' font-size='36' font-family='serif' text-anchor='middle' fill='%23160a05'%3E%E7%A2%8E%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6b3d'/%3E%3Crect x='13' y='18' width='38' height='28' rx='4' fill='none' stroke='%23160a05' stroke-width='3'/%3E%3Cpath d='M14 20l18 14 18-14' fill='none' stroke='%23160a05' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -43,6 +43,7 @@
     font-weight: 700; font-size: 19px;
     box-shadow: 0 6px 20px rgba(255, 90, 43, .35);
   }
+  .logo svg { display: block; }
   h1 {
     margin: 0;
     font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
@@ -135,8 +136,8 @@
   }
   .btn.primary:hover { filter: brightness(1.06); }
   .btn.ghost { flex: 0 0 78px; background: transparent; color: rgba(255, 255, 255, .55); }
-  .shapes { display: flex; align-items: center; gap: 12px; }
-  .shapes .label { font-size: 11px; letter-spacing: .22em; color: rgba(255, 255, 255, .42); white-space: nowrap; }
+  .shapes { display: flex; align-items: flex-start; gap: 12px; }
+  .shapes .label { font-size: 11px; letter-spacing: .22em; color: rgba(255, 255, 255, .42); white-space: nowrap; padding-top: 9px; }
   .chips { display: flex; gap: 7px; flex-wrap: wrap; }
   .chip {
     appearance: none; display: flex; align-items: center; gap: 6px;
@@ -260,6 +261,108 @@
   .recent-item .ri-main span { font-size: 10px; color: rgba(255, 255, 255, .35); }
   .recent-item .ri-go { font-size: 11px; color: #ffb08f; flex: none; }
   .modal-sign { margin-top: 14px; font-size: 9px; letter-spacing: .28em; color: rgba(255, 255, 255, .28); }
+  .share-set { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; text-align: left; }
+  .set-line { display: flex; align-items: center; gap: 10px; }
+  .set-label { flex: none; width: 56px; font-size: 11px; letter-spacing: .14em; color: rgba(255, 255, 255, .45); }
+  .nick-input {
+    flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04);
+    color: #f2efe9; font: inherit; font-size: 13px; outline: none;
+  }
+  .nick-input:focus { border-color: rgba(255, 107, 61, .5); }
+  .nick-input::placeholder { color: rgba(255, 255, 255, .28); }
+  .share-link.hide { display: none; }
+  .share-status:empty { display: none; }
+  .btn.share.generate { margin-top: 2px; }
+  .env-scene {
+    position: fixed; inset: 0; z-index: 60;
+    display: grid; place-items: center;
+    background: radial-gradient(90% 70% at 50% 30%, #16171d 0%, #0a0a0c 60%, #070708 100%);
+    opacity: 0; pointer-events: none; transition: opacity .45s;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .env-scene.on { opacity: 1; pointer-events: auto; }
+  .env-inner { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px; }
+  .env-kicker { font-size: 9px; letter-spacing: .34em; color: rgba(255, 255, 255, .38); }
+  .env-wrap {
+    position: relative; width: min(340px, 84vw); aspect-ratio: 1.52;
+    perspective: 1100px; cursor: grab;
+    filter: drop-shadow(0 30px 50px rgba(0, 0, 0, .55));
+    will-change: transform;
+  }
+  .env-wrap:active { cursor: grabbing; }
+  .env-back {
+    position: absolute; inset: 0; border-radius: 10px;
+    background: linear-gradient(160deg, #efe6d2, #e2d5bb);
+  }
+  .env-letter {
+    position: absolute; left: 7%; right: 7%; top: 9%; bottom: 12%;
+    border-radius: 6px; background: #fffdf6;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; padding: 12px 10px 16px; text-align: center; z-index: 2;
+    transition: transform .65s cubic-bezier(.2, .8, .2, 1);
+  }
+  .env-letter .from { font-size: 10px; letter-spacing: .3em; color: #9a8b72; }
+  .env-letter .nick {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    font-size: 26px; font-weight: 600; letter-spacing: .08em; color: #2a2116;
+    line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .env-letter .sub { font-size: 10px; letter-spacing: .18em; color: #a29178; }
+  .env-letter .sig { font-size: 8px; letter-spacing: .26em; color: #c0b196; margin-top: 2px; }
+  .env-front {
+    position: absolute; inset: 0; z-index: 3; border-radius: 10px;
+    background: linear-gradient(175deg, #f6eedb 0%, #e9dcc3 55%, #ddcdb0 100%);
+    clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%);
+  }
+  .env-flap {
+    position: absolute; left: 0; top: 0; width: 100%; height: 54%; z-index: 4;
+    background: linear-gradient(180deg, #f8f1e1, #ead9bd);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: 50% 0; transform: rotateX(0deg);
+    transition: transform .7s cubic-bezier(.3, .7, .2, 1), z-index 0s .3s;
+    border-radius: 10px 10px 0 0;
+  }
+  .env-scene.open .env-flap { transform: rotateX(-172deg); z-index: 1; }
+  .env-scene.open .env-letter { transform: translateY(-58%); }
+  .env-seal {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 54px; height: 54px; border-radius: 50%; z-index: 5;
+    background: radial-gradient(circle at 35% 30%, #ff9a6e, #ff5f2e 60%, #d9431a);
+    color: #fff7ef; display: grid; place-items: center;
+    font-family: "Noto Serif SC", "Songti SC", serif; font-size: 20px; font-weight: 700;
+    box-shadow: 0 6px 16px rgba(217, 67, 26, .45), inset 0 1px 1px rgba(255, 255, 255, .45);
+    transition: transform .35s, opacity .35s;
+  }
+  .env-scene.open .env-seal { transform: translate(-50%, -50%) scale(.2); opacity: 0; }
+  .env-addr {
+    position: absolute; left: 9%; bottom: 10%; z-index: 4; text-align: left;
+    display: flex; flex-direction: column; gap: 2px; max-width: 48%;
+    transition: opacity .3s;
+  }
+  .env-addr span { font-size: 9px; letter-spacing: .3em; color: #9a8b72; }
+  .env-addr b {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    font-size: 19px; font-weight: 600; color: #3a2c1c; letter-spacing: .06em;
+    line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .env-scene.open .env-addr { opacity: 0; }
+  .env-hint {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 12px; letter-spacing: .22em; color: rgba(255, 255, 255, .72);
+    transition: opacity .35s; cursor: pointer;
+  }
+  .env-hint.off { opacity: 0; }
+  .env-arrow {
+    width: 9px; height: 9px; border-left: 1.5px solid #ff8a5c; border-top: 1.5px solid #ff8a5c;
+    transform: rotate(45deg); animation: envUp 1.4s ease-in-out infinite;
+  }
+  @keyframes envUp {
+    0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: .4; }
+    50% { transform: rotate(45deg) translate(3px, 3px); opacity: 1; }
+  }
+  .env-sig { font-size: 9px; letter-spacing: .3em; color: rgba(255, 255, 255, .3); }
   @media (max-width: 380px) {
     .app { padding: 16px 12px 24px; }
     h1 { font-size: 18px; }
@@ -276,9 +379,14 @@
 <div class="app">
   <header>
     <div class="brand">
-      <span class="logo">碎</span>
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5.5" width="18" height="13" rx="2.4"></rect>
+          <path d="M3.6 7.2l8.4 6 8.4-6"></path>
+        </svg>
+      </span>
       <div>
-        <h1>碎形</h1>
+        <h1>见信好</h1>
         <p>SHRED &amp; SHAPE · PIAOPIAONY</p>
       </div>
     </div>
@@ -312,30 +420,68 @@
         <div class="tune"><span>颗粒</span><div class="seg" id="segDensity"></div></div>
         <div class="tune"><span>速度</span><div class="seg" id="segSpeed"></div></div>
       </div>
-      <button class="btn share" id="shareBtn" type="button">生成分享码 · 二维码</button>
+      <button class="btn share" id="shareBtn" type="button">分享 · 生成信封二维码</button>
     </section>
   </main>
 
-  <footer>© 2026 piaopiaony · 碎形 · 拖入 / 粘贴图片也可以</footer>
+  <footer>© 2026 piaopiaony · 见信好 · 拖入 / 粘贴图片也可以</footer>
 
   <div class="modal" id="shareModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-label="分享这张图">
       <button class="modal-x" id="shareClose" type="button" aria-label="关闭">×</button>
-      <div class="modal-kicker">CLOUD SHARE · 碎形</div>
+      <div class="modal-kicker">CLOUD SHARE · 见信好</div>
       <h2>分享这张图</h2>
-      <div class="qr-wrap"><canvas id="qrCanvas" width="240" height="240"></canvas></div>
-      <div class="share-status" id="shareStatus">正在生成分享码…</div>
-      <div class="share-link">
+      <div class="share-set">
+        <div class="set-line">
+          <label class="set-label" for="nickInput">信封署名</label>
+          <input class="nick-input" id="nickInput" type="text" maxlength="7" placeholder="该用户未命名" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="set-line">
+          <span class="set-label">打开后</span>
+          <div class="seg" id="autoSeg">
+            <button type="button" data-v="1" class="on">直接粉碎</button>
+            <button type="button" data-v="0">等对方滑</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn share generate" id="genShareBtn" type="button">生成分享码 · 二维码</button>
+      <div class="qr-wrap hide" id="qrWrap"><canvas id="qrCanvas" width="240" height="240"></canvas></div>
+      <div class="share-status" id="shareStatus"></div>
+      <div class="share-link hide" id="shareLinkRow">
         <input id="shareLink" readonly placeholder="生成中…">
         <button id="copyLink" type="button">复制</button>
       </div>
-      <p class="share-note">每张图都会生成一条独立链接，扫码或打开链接即可进入这张图的粉碎界面；图片加密后存入云端，密钥只写进链接里。</p>
+      <p class="share-note">扫码后先看到写着昵称的信封，向上滑动打开才进入粉碎界面；昵称最多 7 个字，不填显示「该用户未命名」。图片加密后存入云端，密钥只写进链接里。</p>
       <div class="recent" id="recentWrap">
         <div class="recent-title">最近分享</div>
         <div class="recent-list" id="recentList"></div>
       </div>
-      <div class="modal-sign">碎形 · piaopiaony</div>
+      <div class="modal-sign">见信好 · piaopiaony</div>
     </div>
+  </div>
+</div>
+
+<div class="env-scene" id="envScene" aria-hidden="true">
+  <div class="env-inner">
+    <div class="env-kicker">A LETTER FOR YOU · 见信好</div>
+    <div class="env-wrap" id="envWrap">
+      <div class="env-back"></div>
+      <div class="env-letter">
+        <span class="from">来自</span>
+        <b class="nick" id="envNick">该用户未命名</b>
+        <span class="sub">给你寄来一张会碎的图</span>
+        <span class="sig">SHRED &amp; SHAPE · piaopiaony</span>
+      </div>
+      <div class="env-front"></div>
+      <div class="env-addr">
+        <span>来自</span>
+        <b id="envNickFront">该用户未命名</b>
+      </div>
+      <div class="env-flap" id="envFlap"></div>
+      <div class="env-seal">碎</div>
+    </div>
+    <div class="env-hint" id="envHint"><i class="env-arrow"></i>向上滑动 · 打开信封</div>
+    <div class="env-sig">piaopiaony</div>
   </div>
 </div>
 
@@ -374,6 +520,10 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   let time = 0, last = 0;
   let floorY = 0;
   let pendingAuto = false;
+  let leafDrag = null;      // 手指在树冠上滑动
+  let planeTap = null;      // 纸飞机上的点击 / 上滑
+  let flight = null;        // 纸飞机飞行状态
+  const HINT_DEFAULT = '按住画面 · 向下滑';
 
   /* 粉碎效果设置 */
   const settings = { style: 'strip', density: 'mid', speed: 'mid' };
@@ -409,6 +559,102 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   /* ------------------------------------------------------------------ */
   /*  目标形态（归一化坐标 [-1,1]，y 向下）                               */
   /* ------------------------------------------------------------------ */
+  const TREE_CANOPY = [
+    [0, -0.5, 0.33], [-0.3, -0.36, 0.29], [0.3, -0.38, 0.29],
+    [-0.14, -0.14, 0.26], [0.16, -0.16, 0.26], [0, -0.18, 0.27],
+    [-0.46, -0.12, 0.2], [0.48, -0.14, 0.2]
+  ];
+
+  // 真实的树干和树枝（矢量绘制，不参与粉碎）
+  function drawTreeBase() {
+    const S = Math.min(W * 0.74, H * 0.58);
+    const cx = W / 2, cy = H * 0.54;
+    const g = ctx;
+    g.save();
+    g.translate(cx, cy);
+    g.scale(S / 2, S / 2);
+
+    // 地面阴影
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.beginPath();
+    g.ellipse(0, 0.99, 0.42, 0.045, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 树枝
+    const branch = (pts, w) => {
+      g.lineWidth = w;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(pts[0], pts[1]);
+      if (pts.length === 6) g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]);
+      else g.lineTo(pts[2], pts[3]);
+      g.stroke();
+    };
+    g.strokeStyle = '#3a2618';
+    branch([-0.02, 0.06, -0.28, -0.12, -0.46, -0.36], 0.075);
+    branch([0.02, 0.08, 0.3, -0.1, 0.5, -0.34], 0.07);
+    branch([-0.01, 0.0, -0.16, -0.24, -0.2, -0.5], 0.06);
+    branch([0.02, 0.02, 0.12, -0.26, 0.14, -0.56], 0.055);
+    branch([-0.28, -0.14, -0.44, -0.22, -0.54, -0.2], 0.045);
+    branch([0.3, -0.12, 0.46, -0.2, 0.56, -0.18], 0.042);
+    branch([-0.18, -0.3, -0.3, -0.46, -0.32, -0.6], 0.04);
+    branch([0.13, -0.32, 0.24, -0.46, 0.28, -0.62], 0.038);
+    g.strokeStyle = '#4a3220';
+    branch([-0.4, -0.3, -0.5, -0.4, -0.58, -0.4], 0.028);
+    branch([0.42, -0.28, 0.52, -0.38, 0.6, -0.36], 0.028);
+    branch([0.05, -0.2, 0.0, -0.34, -0.02, -0.5], 0.03);
+
+    // 树干
+    const grad = g.createLinearGradient(-0.14, 0, 0.14, 0);
+    grad.addColorStop(0, '#8a6846');
+    grad.addColorStop(0.35, '#5d4129');
+    grad.addColorStop(0.75, '#3c2918');
+    grad.addColorStop(1, '#251810');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(-0.2, 1.0);
+    g.bezierCurveTo(-0.13, 0.82, -0.085, 0.6, -0.07, 0.32);
+    g.bezierCurveTo(-0.065, 0.16, -0.06, 0.04, -0.045, -0.12);
+    g.lineTo(0.045, -0.12);
+    g.bezierCurveTo(0.06, 0.04, 0.065, 0.16, 0.07, 0.32);
+    g.bezierCurveTo(0.085, 0.6, 0.13, 0.82, 0.2, 1.0);
+    g.closePath();
+    g.fill();
+    // 树根
+    g.beginPath();
+    g.moveTo(-0.2, 1.0);
+    g.quadraticCurveTo(-0.3, 0.98, -0.4, 1.0);
+    g.quadraticCurveTo(-0.28, 0.93, -0.14, 0.86);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(0.2, 1.0);
+    g.quadraticCurveTo(0.3, 0.98, 0.4, 1.0);
+    g.quadraticCurveTo(0.28, 0.93, 0.14, 0.86);
+    g.closePath(); g.fill();
+
+    // 树皮纹理
+    g.lineWidth = 0.012;
+    g.strokeStyle = 'rgba(30,18,10,0.55)';
+    for (const [x, y0, y1] of [[-0.05, 0.2, 0.75], [0.02, 0.12, 0.8], [0.05, 0.3, 0.9], [-0.02, 0.45, 0.95]]) {
+      g.beginPath();
+      g.moveTo(x, y0);
+      g.quadraticCurveTo(x + 0.015, (y0 + y1) / 2, x - 0.005, y1);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,220,180,0.16)';
+    g.beginPath();
+    g.moveTo(-0.06, 0.1);
+    g.quadraticCurveTo(-0.09, 0.45, -0.12, 0.9);
+    g.stroke();
+    g.fillStyle = 'rgba(25,15,8,0.65)';
+    g.beginPath();
+    g.ellipse(0.015, 0.5, 0.032, 0.05, 0.15, 0, Math.PI * 2);
+    g.fill();
+
+    g.restore();
+  }
+
   const SHAPES = {
     heart: {
       name: '心',
@@ -497,6 +743,35 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
         for (const x of [-0.2, 0, 0.2]) g.rect(x - 0.032, 0.6, 0.064, 0.32);
         g.fill('evenodd');
       }
+    },
+    tree: {
+      name: '树',
+      draw(g) {
+        for (const [x, y, r] of TREE_CANOPY) {
+          g.beginPath();
+          g.arc(x, y, r, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    },
+    plane: {
+      name: '纸飞机',
+      draw(g) {
+        g.beginPath();
+        g.moveTo(0.95, 0.0);
+        g.lineTo(-0.86, -0.62);
+        g.lineTo(-0.52, 0.02);
+        g.closePath(); g.fill();
+        g.beginPath();
+        g.moveTo(0.95, 0.0);
+        g.lineTo(-0.86, 0.58);
+        g.lineTo(-0.52, 0.02);
+        g.closePath(); g.fill();
+        g.globalCompositeOperation = 'destination-out';
+        g.lineWidth = 0.05; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(0.9, 0.0); g.lineTo(-0.58, 0.02); g.stroke();
+        g.globalCompositeOperation = 'source-over';
+      }
     }
   };
 
@@ -540,6 +815,121 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       pts.push({
         x: cx - size / 2 + (c[0] + extra) / 512 * size,
         y: cy - size / 2 + (c[1] + extra) / 512 * size
+      });
+    }
+    return pts;
+  }
+
+  function project3(x, y, z, yaw, pitch, roll) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const x1 = x * cy + z * sy;
+    const z1 = -x * sy + z * cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y1 = y * cp + z1 * sp;
+    const z2 = -y * sp + z1 * cp;
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    const y2 = y1 * cr - z2 * sr;
+    const z3 = y1 * sr + z2 * cr;
+    const f = 3.4;
+    const s = f / Math.max(0.6, f - z3);
+    return { x: x1 * s, y: y2 * s, s, z: z3 };
+  }
+
+  function planeOrientation(t) {
+    return {
+      yaw: Math.sin(t * 0.7) * 0.46,
+      pitch: 0.52 + Math.sin(t * 0.55) * 0.05,
+      roll: Math.sin(t * 0.9) * 0.08
+    };
+  }
+
+  function shadeColor(color, f) {
+    const m = String(color).match(/\d+/g);
+    if (!m) return color;
+    const r = Math.min(255, Math.round(+m[0] * f));
+    const g = Math.min(255, Math.round(+m[1] * f));
+    const b = Math.min(255, Math.round(+m[2] * f));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  function samplePlane3D(cx, cy, size, n, t) {
+    const nose = [1.0, 0, 0];
+    const tail = [-0.35, 0, 0];
+    const tipA = [-0.9, 0.1, 0.7];
+    const tipB = [-0.9, 0.1, -0.7];
+    const keel = [-0.32, 0.34, 0];
+    const o = planeOrientation(t);
+    const k = (size / 2) * 0.9;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const r = i % 10;
+      const wing = r < 5 ? 0 : r < 9 ? 1 : 2; // 近翼 / 远翼 / 龙骨
+      let C, base;
+      if (wing === 0) { C = tipA; base = 1.1; }
+      else if (wing === 1) { C = tipB; base = 0.66; }
+      else { C = keel; base = 0.52; }
+      let r1 = Math.random(), r2 = Math.random();
+      if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+      const a = 1 - r1 - r2;
+      const x = a * nose[0] + r1 * tail[0] + r2 * C[0];
+      const y = a * nose[1] + r1 * tail[1] + r2 * C[1];
+      const z = a * nose[2] + r1 * tail[2] + r2 * C[2];
+      let f = base;
+      if (wing < 2) {
+        f *= 0.82 + 0.28 * (1 - Math.abs(z) / 0.7);
+        f *= 0.92 + 0.14 * (x + 0.85) / 1.85;
+        f += 0.2 * Math.exp(-(z * z) / 0.008);
+      }
+      const q = project3(x, y, z, o.yaw, o.pitch, o.roll);
+      const tilt = -0.16 + Math.sin(t * 0.5) * 0.04;
+      const ct = Math.cos(tilt), stl = Math.sin(tilt);
+      pts.push({
+        x: cx + (q.x * ct - q.y * stl) * k,
+        y: cy + (q.x * stl + q.y * ct) * k,
+        kind: 'plane',
+        p3: [x, y, z],
+        shade: f
+      });
+    }
+    return pts;
+  }
+
+  function sampleTree(cx, cy, size, n) {
+    const g = shapeCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, 512, 512);
+    g.save();
+    g.translate(256, 256);
+    g.scale(236, 236);
+    g.fillStyle = '#fff';
+    for (const [x, y, r] of TREE_CANOPY) {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+    const data = g.getImageData(0, 0, 512, 512).data;
+    const step = 3;
+    const cand = [];
+    for (let y = 0; y < 512; y += step) {
+      for (let x = 0; x < 512; x += step) {
+        if (data[(y * 512 + x) * 4 + 3] > 120) {
+          cand.push([x + Math.random() * step, y + Math.random() * step]);
+        }
+      }
+    }
+    for (let i = cand.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp;
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const c = cand[i % cand.length];
+      const extra = i >= cand.length ? (Math.random() - 0.5) * step * 2 : 0;
+      pts.push({
+        x: cx - size / 2 + (c[0] + extra) / 512 * size,
+        y: cy - size / 2 + (c[1] + extra) / 512 * size,
+        kind: 'leaf'
       });
     }
     return pts;
@@ -670,10 +1060,11 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
         if (data[k + 3] < 24) continue;
         const hx = box.x + (i + 0.5) * cw;
         const hy = box.y + (j + 0.5) * ch;
+        const col = `rgb(${data[k]},${data[k + 1]},${data[k + 2]})`;
         list.push({
           hx, hy, x: hx, y: hy, vx: 0, vy: 0, rot: 0, vr: 0,
           w: cw * st.wf, h: ch * st.aspect,
-          color: `rgb(${data[k]},${data[k + 1]},${data[k + 2]})`,
+          color: col, baseColor: col,
           released: false, asleep: false,
           floor: floorY - Math.random() * Math.random() * 46,
           ph: Math.random() * Math.PI * 2,
@@ -697,13 +1088,19 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     barA = 1; barTarget = 1;
     labelA = 0; labelTarget = 0;
     drag = null; auto = null; gather = null; returnAnim = null; pendingAuto = false;
+    leafDrag = null; planeTap = null; flight = null;
     stageEl.classList.remove('grabbing');
     hintShow(true);
+    setHintText(HINT_DEFAULT);
     updateShapeTag();
     syncChips();
   }
 
   function hintShow(on) { hintEl.classList.toggle('off', !on); }
+  function setHintText(t) {
+    const sp = hintEl.querySelector('span');
+    if (sp) sp.textContent = t;
+  }
 
   function updateShapeTag() { shapeNameEl.textContent = SHAPES[shapeId].name; }
 
@@ -847,7 +1244,11 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     if (!particles.length) return;
     const cx = W / 2, cy = H * 0.54;
     const size = Math.min(W * 0.74, H * 0.58);
-    const pts = sampleShape(shapeId, cx, cy, size, particles.length);
+    const pts = shapeId === 'tree'
+      ? sampleTree(cx, cy, size, particles.length)
+      : shapeId === 'plane'
+        ? samplePlane3D(cx, cy, size, particles.length, time)
+        : sampleShape(shapeId, cx, cy, size, particles.length);
     const ang = (x, y) => Math.atan2(y - cy, x - cx);
     const ps = particles.slice().sort((a, b) => ang(a.x, a.y) - ang(b.x, b.y));
     pts.sort((a, b) => ang(a.x, a.y) - ang(b.x, b.y));
@@ -857,6 +1258,13 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       p.tx = t.x; p.ty = t.y;
       p.rot0 = p.rot;
       p.tr = (Math.random() - 0.5) * 0.5;
+      p.kind = t.kind || null;
+      p.leafState = null;
+      p.p3 = t.p3 || null;
+      p.color = t.shade ? shadeColor(p.baseColor || p.color, t.shade) : (p.baseColor || p.color);
+      p.amp = 0.7 + Math.random() * 1.6;
+      p.freq = 0.6 + Math.random() * 0.9;
+      p.groundY = floorY - Math.random() * Math.random() * 40;
       p.delay = Math.random() * 0.26;
       p.dur = 0.88 + Math.random() * 0.48;
       const dx = t.x - p.x, dy = t.y - p.y;
@@ -865,10 +1273,17 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       p.cpx = (p.x + t.x) / 2 - (dy / len) * k;
       p.cpy = (p.y + t.y) / 2 + (dx / len) * k;
     }
+    if (shapeId === 'plane') {
+      particles.sort((a, b) => (a.p3 ? a.p3[2] : 0) - (b.p3 ? b.p3[2] : 0));
+    }
     gather = { t: 0, dur: 1.66 };
     phase = 'gather';
     labelTarget = 0;
     barTarget = 0;
+    flight = null;
+    leafDrag = null;
+    planeTap = null;
+    hintShow(false);
   }
 
   function resetScene(chain) {
@@ -882,10 +1297,16 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     barTarget = 0; labelTarget = 0;
     returnAnim = { t: 0, dur: 1.12 };
     auto = null; drag = null; gather = null;
+    flight = null; leafDrag = null; planeTap = null;
     slotY = slotY0;
     stageEl.classList.remove('grabbing');
     for (const p of particles) {
       p.released = true;
+      p.asleep = false;
+      p.kind = null;
+      p.leafState = null;
+      p.p3 = null;
+      p.color = p.baseColor || p.color;
       p.gx0 = p.x; p.gy0 = p.y;
       p.tx = p.hx; p.ty = p.hy;
       p.rot0 = p.rot; p.tr = 0;
@@ -903,6 +1324,95 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   /* ------------------------------------------------------------------ */
   /*  每帧更新                                                           */
   /* ------------------------------------------------------------------ */
+  /* 树 / 纸飞机的动态效果 */
+  function onShapeDone() {
+    if (shapeId === 'tree') {
+      labelTarget = 0;
+      setHintText('滑过树冠 · 让叶子落下');
+      hintShow(true);
+    } else if (shapeId === 'plane') {
+      labelTarget = 0;
+      setHintText('点一下 / 向上滑 · 放飞');
+      hintShow(true);
+    } else {
+      hintShow(false);
+    }
+  }
+
+  function updateFallingLeaf(p, dt) {
+    p.vy += 420 * dt;
+    if (p.vy > 150) p.vy = 150;
+    p.vx += Math.sin(time * 3.2 + p.ph) * 26 * dt;
+    p.vx *= Math.max(0, 1 - 0.8 * dt);
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.3; }
+    if (p.x > W - 6) { p.x = W - 6; p.vx = -Math.abs(p.vx) * 0.3; }
+    if (p.y >= p.groundY) {
+      p.y = p.groundY;
+      p.vx = 0; p.vy = 0; p.vr = 0;
+      p.rot = (Math.random() - 0.5) * 1.6;
+      p.leafState = 'landed';
+    }
+  }
+
+  function detachLeaves(px, py, radius, dx, dy) {
+    const r2 = radius * radius;
+    for (const p of particles) {
+      if (p.kind !== 'leaf' || p.leafState !== 'attached') continue;
+      const ox = p.x - px, oy = p.y - py;
+      if (ox * ox + oy * oy <= r2) {
+        p.leafState = 'falling';
+        p.vx = clamp(dx * 9, -220, 220) + (Math.random() - 0.5) * 90;
+        p.vy = clamp(dy * 5, -40, 140) + 20 + Math.random() * 40;
+        p.vr = (Math.random() - 0.5) * 5;
+        p.groundY = floorY - Math.random() * Math.random() * 40;
+      }
+    }
+  }
+
+  function launchPlane() {
+    if (phase !== 'done' || shapeId !== 'plane' || flight) return;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of particles) {
+      if (p.tx < minX) minX = p.tx;
+      if (p.tx > maxX) maxX = p.tx;
+      if (p.ty < minY) minY = p.ty;
+      if (p.ty > maxY) maxY = p.ty;
+    }
+    const cx0 = (minX + maxX) / 2, cy0 = (minY + maxY) / 2;
+    const ex = Math.min(W * 0.86, cx0 + W * 0.3);
+    const ey = Math.max(H * 0.16, cy0 - H * 0.2);
+    flight = {
+      t: 0,
+      dur: 1.05 * SPEED_OPTS[settings.speed].d,
+      cx0, cy0,
+      ex, ey,
+      qx: (cx0 + ex) / 2 - W * 0.03,
+      qy: Math.min(cy0, ey) - H * 0.1
+    };
+    phase = 'flight';
+    labelTarget = 1;
+    hintShow(false);
+  }
+
+  function burstPlane(cx, cy) {
+    phase = 'burst';
+    flight = null;
+    hintShow(false);
+    for (const p of particles) {
+      const dx = p.x - cx, dy = p.y - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      const sp = 110 + Math.random() * 300;
+      p.vx = dx / d * sp + 70 + (Math.random() - 0.5) * 120;
+      p.vy = dy / d * sp - 70 + (Math.random() - 0.5) * 100;
+      p.vr = (Math.random() - 0.5) * 9;
+      p.asleep = false;
+      p.released = true;
+    }
+  }
+
   function update(dt) {
     barA += (barTarget - barA) * Math.min(1, dt * 9);
     labelA += (labelTarget - labelA) * Math.min(1, dt * 7);
@@ -926,6 +1436,30 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
 
     if (phase === 'gather' && gather) {
       gather.t += dt;
+      if (shapeId === 'plane') {
+        const S = Math.min(W * 0.74, H * 0.58);
+        const pk = (S / 2) * 0.9;
+        const o = planeOrientation(time);
+        const tilt = -0.16 + Math.sin(time * 0.5) * 0.04;
+        const cyw = Math.cos(o.yaw), syw = Math.sin(o.yaw);
+        const cp = Math.cos(o.pitch), sp = Math.sin(o.pitch);
+        const cr = Math.cos(o.roll), sr = Math.sin(o.roll);
+        const ct = Math.cos(tilt), stl = Math.sin(tilt);
+        for (const p of particles) {
+          if (!p.p3) continue;
+          const x = p.p3[0], y = p.p3[1], z = p.p3[2];
+          const x1 = x * cyw + z * syw;
+          const z1 = -x * syw + z * cyw;
+          const y1 = y * cp + z1 * sp;
+          const z2 = -y * sp + z1 * cp;
+          const y2 = y1 * cr - z2 * sr;
+          const z3 = y1 * sr + z2 * cr;
+          const ps = 3.4 / Math.max(0.6, 3.4 - z3);
+          const qx = x1 * ps, qy = y2 * ps;
+          p.tx = W / 2 + (qx * ct - qy * stl) * pk;
+          p.ty = H * 0.54 + (qx * stl + qy * ct) * pk;
+        }
+      }
       for (const p of particles) {
         const k = clamp((gather.t - p.delay) / p.dur, 0, 1);
         const e = easeInOutCubic(k);
@@ -937,16 +1471,84 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       if (gather.t >= gather.dur) {
         phase = 'done';
         labelTarget = 1;
-        for (const p of particles) { p.x = p.tx; p.y = p.ty; p.rot = p.tr; }
+        for (const p of particles) {
+          p.x = p.tx; p.y = p.ty; p.rot = p.tr;
+          if (p.kind === 'leaf') p.leafState = 'attached';
+        }
+        onShapeDone();
       }
     }
 
     if (phase === 'done') {
-      for (const p of particles) {
-        p.x = p.tx + Math.sin(time * 0.9 + p.ph) * 0.55;
-        p.y = p.ty + Math.cos(time * 1.1 + p.ph) * 0.55;
+      if (shapeId === 'tree') {
+        for (const p of particles) {
+          if (p.kind === 'leaf') {
+            if (p.leafState === 'attached') {
+              p.x = p.tx + Math.sin(time * p.freq + p.ph) * p.amp;
+              p.y = p.ty + Math.cos(time * p.freq * 0.8 + p.ph) * p.amp * 0.5;
+              p.rot = p.tr + Math.sin(time * p.freq + p.ph) * 0.08;
+            } else if (p.leafState === 'falling') {
+              updateFallingLeaf(p, dt);
+            }
+          } else {
+            p.x = p.tx; p.y = p.ty; p.rot = p.tr;
+          }
+        }
+      } else if (shapeId === 'plane') {
+        const S = Math.min(W * 0.74, H * 0.58);
+        const k = (S / 2) * 0.9;
+        const o = planeOrientation(time);
+        const tilt = -0.16 + Math.sin(time * 0.5) * 0.04;
+        const ct = Math.cos(tilt), stl = Math.sin(tilt);
+        for (const p of particles) {
+          if (p.p3) {
+            const q = project3(p.p3[0], p.p3[1], p.p3[2], o.yaw, o.pitch, o.roll);
+            p.x = W / 2 + (q.x * ct - q.y * stl) * k;
+            p.y = H * 0.54 + (q.x * stl + q.y * ct) * k;
+          }
+        }
+      } else {
+        for (const p of particles) {
+          p.x = p.tx + Math.sin(time * 0.9 + p.ph) * 0.55;
+          p.y = p.ty + Math.cos(time * 1.1 + p.ph) * 0.55;
+        }
       }
     }
+
+    if (phase === 'flight' && flight) {
+      flight.t += dt;
+      const k = Math.min(1, flight.t / flight.dur);
+      const e = easeInOutCubic(k);
+      const mt = 1 - e;
+      const x0 = flight.cx0, y0 = flight.cy0;
+      const x1 = flight.ex, y1 = flight.ey;
+      const x2 = flight.qx, y2 = flight.qy;
+      const cx = mt * mt * x0 + 2 * mt * e * x2 + e * e * x1;
+      const cy = mt * mt * y0 + 2 * mt * e * y2 + e * e * y1;
+      const tdx = 2 * mt * (x2 - x0) + 2 * e * (x1 - x2);
+      const tdy = 2 * mt * (y2 - y0) + 2 * e * (y1 - y2);
+      const ang = Math.atan2(tdy, tdx) * 0.5 + Math.sin(time * 26) * 0.02;
+      const cosA = Math.cos(ang), sinA = Math.sin(ang);
+      const S = Math.min(W * 0.74, H * 0.58);
+      const pk = (S / 2) * 0.9;
+      const yaw = Math.sin(time * 1.8) * 0.12;
+      const pitch = 0.36 + Math.sin(time * 1.5) * 0.04;
+      const roll = 0.22 * Math.sin(time * 3.2) + ang * 0.45;
+      for (const p of particles) {
+        let lx = 0, ly = 0;
+        if (p.p3) {
+          const q = project3(p.p3[0], p.p3[1], p.p3[2], yaw, pitch, roll);
+          lx = q.x * pk;
+          ly = q.y * pk;
+        }
+        p.x = cx + lx * cosA - ly * sinA;
+        p.y = cy + lx * sinA + ly * cosA;
+        p.rot = p.tr + ang;
+      }
+      if (k >= 1) burstPlane(cx, cy);
+    }
+
+    if (phase === 'burst') physics(dt);
 
     if (phase === 'return' && returnAnim) {
       returnAnim.t += dt;
@@ -962,12 +1564,16 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
         phase = 'idle';
         for (const p of particles) {
           p.released = false;
+          p.kind = null;
+          p.leafState = null;
           p.x = p.hx; p.y = p.hy; p.rot = 0;
           p.vx = 0; p.vy = 0; p.vr = 0;
         }
         barTarget = 1;
         labelTarget = 0;
+        flight = null; leafDrag = null; planeTap = null;
         hintShow(true);
+        setHintText(HINT_DEFAULT);
         if (pendingAuto) {
           pendingAuto = false;
           phase = 'shred';
@@ -977,7 +1583,7 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       }
     }
 
-    const btnLabel = phase === 'done' ? '再来一次' : '一键粉碎';
+    const btnLabel = (phase === 'done' || phase === 'burst') ? '再来一次' : '一键粉碎';
     if (shredBtn.textContent !== btnLabel) shredBtn.textContent = btnLabel;
   }
 
@@ -1074,6 +1680,13 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       drawParticles(false);
       drawBar(barA);
     } else {
+      if (shapeId === 'tree' && (phase === 'gather' || phase === 'done')) {
+        const ta = phase === 'done' ? 1 : clamp((gather ? gather.t : 1) / 0.8, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = ta;
+        drawTreeBase();
+        ctx.restore();
+      }
       drawParticles(true);
     }
   }
@@ -1081,20 +1694,55 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   /* ------------------------------------------------------------------ */
   /*  交互                                                               */
   /* ------------------------------------------------------------------ */
+  function stagePoint(e) {
+    const r = stageEl.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
   stageEl.addEventListener('pointerdown', e => {
     if (!img) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (phase !== 'idle') return;
-    e.preventDefault();
-    try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
-    drag = { id: e.pointerId, y0: e.clientY, slot0: slotY0 };
-    phase = 'shred';
-    auto = null;
-    hintShow(false);
-    stageEl.classList.add('grabbing');
+    if (phase === 'idle') {
+      e.preventDefault();
+      try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
+      drag = { id: e.pointerId, y0: e.clientY, slot0: slotY0 };
+      phase = 'shred';
+      auto = null;
+      hintShow(false);
+      stageEl.classList.add('grabbing');
+      return;
+    }
+    if (phase === 'done' && shapeId === 'tree') {
+      e.preventDefault();
+      try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
+      const pt = stagePoint(e);
+      leafDrag = { id: e.pointerId, x: pt.x, y: pt.y };
+      labelTarget = 1;
+      hintShow(false);
+      const size = Math.min(W * 0.74, H * 0.58);
+      detachLeaves(pt.x, pt.y, Math.max(26, size * 0.2), 0, 0);
+      return;
+    }
+    if (phase === 'done' && shapeId === 'plane') {
+      e.preventDefault();
+      planeTap = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+    }
   });
 
   stageEl.addEventListener('pointermove', e => {
+    if (leafDrag && e.pointerId === leafDrag.id) {
+      const pt = stagePoint(e);
+      const dx = pt.x - leafDrag.x, dy = pt.y - leafDrag.y;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 10));
+      const radius = Math.max(26, Math.min(W * 0.74, H * 0.58) * 0.2);
+      for (let i = 1; i <= steps; i++) {
+        detachLeaves(leafDrag.x + dx * i / steps, leafDrag.y + dy * i / steps, radius, dx / steps, dy / steps);
+      }
+      leafDrag.x = pt.x;
+      leafDrag.y = pt.y;
+      return;
+    }
+    if (planeTap && e.pointerId === planeTap.id) return;
     if (!drag || e.pointerId !== drag.id) return;
     const dy = e.clientY - drag.y0;
     slotY = clamp(drag.slot0 + dy, slotY0, slotY1);
@@ -1103,6 +1751,18 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   });
 
   function endDrag(e) {
+    if (leafDrag && e.pointerId === leafDrag.id) {
+      leafDrag = null;
+      return;
+    }
+    if (planeTap && e.pointerId === planeTap.id) {
+      const dx = e.clientX - planeTap.x0, dy = e.clientY - planeTap.y0;
+      planeTap = null;
+      if (phase === 'done' && shapeId === 'plane' && (dy < -24 || Math.hypot(dx, dy) < 16)) {
+        launchPlane();
+      }
+      return;
+    }
     if (!drag || e.pointerId !== drag.id) return;
     drag = null;
     stageEl.classList.remove('grabbing');
@@ -1134,11 +1794,15 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   window.addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== ' ' && e.key !== 'Enter') return;
     if (e.target && ['INPUT', 'TEXTAREA', 'BUTTON'].indexOf(e.target.tagName) >= 0) return;
+    if (document.getElementById('envScene').classList.contains('on')) return;
     if (phase === 'idle' && img) {
       e.preventDefault();
       phase = 'shred';
       hintShow(false);
       startAuto(0.5);
+    } else if (phase === 'done' && shapeId === 'plane' && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      launchPlane();
     }
   });
 
@@ -1155,6 +1819,8 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       hintShow(false);
       startAuto(0.55);
     } else if (phase === 'done') {
+      resetScene(true);
+    } else if (phase === 'burst') {
       resetScene(true);
     } else if (phase === 'shred' && !auto && !drag) {
       startAuto(0.4);
@@ -1227,9 +1893,23 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
   const qrCanvas = document.getElementById('qrCanvas');
   const qrWrap = qrCanvas.parentElement;
   const recentListEl = document.getElementById('recentList');
+  const genShareBtn = document.getElementById('genShareBtn');
+  const nickInput = document.getElementById('nickInput');
+  const autoSeg = document.getElementById('autoSeg');
+  const shareLinkRow = document.getElementById('shareLinkRow');
+  const envScene = document.getElementById('envScene');
+  const envWrap = document.getElementById('envWrap');
+  const envFlap = document.getElementById('envFlap');
+  const envNick = document.getElementById('envNick');
+  const envNickFront = document.getElementById('envNickFront');
+  const envHint = document.getElementById('envHint');
   let currentShareUrl = '';
   let imgVersion = 1, lastShareSig = '', lastShareUrl = '';
   let sharing = false;
+  let shareAutoplay = true;
+  let env = null;
+  const NICK_KEY = 'shredder-nick-v1';
+  const AUTO_KEY = 'shredder-auto-v1';
 
   function toB64url(bytes) {
     let s = '';
@@ -1431,7 +2111,7 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       const main = document.createElement('div');
       main.className = 'ri-main';
       const b = document.createElement('b');
-      b.textContent = '碎形 · ' + item.shape + ' · ' + item.style;
+      b.textContent = '见信好 · ' + item.shape + ' · ' + item.style;
       const sp = document.createElement('span');
       sp.textContent = item.date || '';
       main.appendChild(b);
@@ -1463,35 +2143,91 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     shareModal.setAttribute('aria-hidden', 'true');
   }
 
-  async function openShare() {
-    if (!img || sharing) return;
-    sharing = true;
-    shareBtn.disabled = true;
+  function getNick() {
+    const v = Array.from(nickInput.value.trim()).slice(0, 7).join('');
+    return v || '该用户未命名';
+  }
+
+  function shareSignature() {
+    return imgVersion + '|' + shapeId + '|' + settings.style + '|' + settings.density + '|' + settings.speed + '|' + getNick() + '|' + (shareAutoplay ? '1' : '0');
+  }
+
+  function syncAutoSeg() {
+    Array.prototype.forEach.call(autoSeg.children, b => {
+      b.classList.toggle('on', (b.dataset.v === '1') === shareAutoplay);
+    });
+  }
+
+  function initShareSettings() {
+    try {
+      const n = localStorage.getItem(NICK_KEY) || '';
+      nickInput.value = Array.from(n).slice(0, 7).join('');
+      if (localStorage.getItem(AUTO_KEY) === '0') shareAutoplay = false;
+    } catch (e) {}
+    syncAutoSeg();
+    nickInput.addEventListener('input', () => {
+      const v = Array.from(nickInput.value).slice(0, 7).join('');
+      if (v !== nickInput.value) nickInput.value = v;
+      try { localStorage.setItem(NICK_KEY, nickInput.value); } catch (e) {}
+    });
+    Array.prototype.forEach.call(autoSeg.children, b => {
+      b.addEventListener('click', () => {
+        shareAutoplay = b.dataset.v === '1';
+        syncAutoSeg();
+        try { localStorage.setItem(AUTO_KEY, shareAutoplay ? '1' : '0'); } catch (e) {}
+      });
+    });
+  }
+
+  function openShareModal() {
+    if (!img) return;
     shareModal.classList.add('on');
     shareModal.setAttribute('aria-hidden', 'false');
     renderRecent();
     shareLinkEl.value = '';
     currentShareUrl = '';
     copyLinkBtn.disabled = true;
+    shareStatus.textContent = '';
+    qrWrap.classList.add('hide');
+    shareLinkRow.classList.add('hide');
+    const sig = shareSignature();
+    if (sig === lastShareSig && lastShareUrl) {
+      currentShareUrl = lastShareUrl;
+      shareLinkEl.value = lastShareUrl;
+      copyLinkBtn.disabled = false;
+      shareLinkRow.classList.remove('hide');
+      if (lastShareUrl.length <= 2200) drawQR(lastShareUrl);
+      shareStatus.textContent = '已使用这张图的分享链接';
+    }
+  }
+
+  async function generateShare() {
+    if (!img || sharing) return;
+    sharing = true;
+    genShareBtn.disabled = true;
+    shareLinkRow.classList.remove('hide');
+    shareLinkEl.value = '';
+    currentShareUrl = '';
+    copyLinkBtn.disabled = true;
     shareStatus.textContent = '正在生成分享码…';
-    qrWrap.classList.remove('hide');
-    const sig = imgVersion + '|' + shapeId + '|' + settings.style + '|' + settings.density + '|' + settings.speed;
+    qrWrap.classList.add('hide');
+    const sig = shareSignature();
     if (sig === lastShareSig && lastShareUrl) {
       currentShareUrl = lastShareUrl;
       shareLinkEl.value = lastShareUrl;
       copyLinkBtn.disabled = false;
       if (lastShareUrl.length <= 2200) drawQR(lastShareUrl);
-      else qrWrap.classList.add('hide');
       shareStatus.textContent = '已使用这张图的分享链接';
       sharing = false;
-      shareBtn.disabled = false;
+      genShareBtn.disabled = false;
       return;
     }
     try {
       const imgData = await makeShareImage();
       const payload = {
         v: 1, c: 'piaopiaony', img: imgData,
-        shape: shapeId, style: settings.style, density: settings.density, speed: settings.speed
+        shape: shapeId, style: settings.style, density: settings.density, speed: settings.speed,
+        nick: getNick(), auto: shareAutoplay ? 1 : 0
       };
       const enc = await encryptPayload(payload);
       let url = '';
@@ -1536,11 +2272,12 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       qrWrap.classList.add('hide');
     } finally {
       sharing = false;
-      shareBtn.disabled = false;
+      genShareBtn.disabled = false;
     }
   }
 
-  shareBtn.addEventListener('click', openShare);
+  shareBtn.addEventListener('click', openShareModal);
+  genShareBtn.addEventListener('click', generateShare);
   shareClose.addEventListener('click', closeShare);
   shareModal.addEventListener('click', e => { if (e.target === shareModal) closeShare(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeShare(); });
@@ -1554,6 +2291,88 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
     }
     shareStatus.textContent = ok ? '链接已复制' : '请长按链接手动复制';
   });
+
+  /* ------------------------------------------------------------------ */
+  /*  分享信封：每次打开链接先拆信，上滑打开                              */
+  /* ------------------------------------------------------------------ */
+  function showEnvelope(nick, autoplay) {
+    const nk = nick || '该用户未命名';
+    envNick.textContent = nk;
+    envNickFront.textContent = nk;
+    envScene.classList.add('on');
+    envScene.setAttribute('aria-hidden', 'false');
+    envScene.classList.remove('open');
+    envWrap.style.transition = '';
+    envWrap.style.transform = '';
+    envFlap.style.transition = '';
+    envFlap.style.transform = '';
+    envHint.style.opacity = '';
+    envHint.classList.remove('off');
+    env = { autoplay: !!autoplay, drag: null, y0: 0, p: 0, open: false };
+  }
+
+  function openEnvelope() {
+    if (!env || env.open) return;
+    env.open = true;
+    env.drag = null;
+    envWrap.style.transition = '';
+    envWrap.style.transform = '';
+    envFlap.style.transition = '';
+    envFlap.style.transform = '';
+    envHint.style.opacity = '';
+    envScene.classList.add('open');
+    envHint.classList.add('off');
+    const autoplay = env.autoplay;
+    setTimeout(() => {
+      envScene.classList.remove('on');
+      envScene.setAttribute('aria-hidden', 'true');
+      env = null;
+      if (autoplay && phase === 'idle' && img) {
+        phase = 'shred';
+        hintShow(false);
+        startAuto(0.55);
+      } else if (phase === 'idle') {
+        hintShow(true);
+      }
+    }, 700);
+  }
+
+  envScene.addEventListener('pointerdown', e => {
+    if (!env || env.open) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { envScene.setPointerCapture(e.pointerId); } catch (_) {}
+    env.drag = { id: e.pointerId };
+    env.y0 = e.clientY;
+    env.p = 0;
+    envWrap.style.transition = 'none';
+    envFlap.style.transition = 'none';
+  });
+  envScene.addEventListener('pointermove', e => {
+    if (!env || !env.drag || e.pointerId !== env.drag.id) return;
+    const p = clamp(-(e.clientY - env.y0) / 150, 0, 1);
+    env.p = p;
+    envWrap.style.transform = 'translateY(' + (-16 * p) + 'px)';
+    envFlap.style.transform = 'rotateX(' + (-125 * p) + 'deg)';
+    envHint.style.opacity = String(1 - p * 0.9);
+  });
+  function envEnd(e) {
+    if (!env || !env.drag || e.pointerId !== env.drag.id) return;
+    const p = env.p;
+    env.drag = null;
+    if (p >= 0.32) {
+      openEnvelope();
+    } else {
+      envWrap.style.transition = '';
+      envWrap.style.transform = '';
+      envFlap.style.transition = '';
+      envFlap.style.transform = '';
+      envHint.style.opacity = '';
+    }
+  }
+  envScene.addEventListener('pointerup', envEnd);
+  envScene.addEventListener('pointercancel', envEnd);
+  envHint.addEventListener('click', openEnvelope);
 
   async function loadFromHash() {
     const h = location.hash.replace(/^#/, '');
@@ -1594,13 +2413,9 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
       sharedBadge.classList.add('on');
       buildScene();
       loadingEl.classList.remove('on');
-      setTimeout(() => {
-        if (phase === 'idle') {
-          phase = 'shred';
-          hintShow(false);
-          startAuto(0.55);
-        }
-      }, 900);
+      const nick = (payload.nick ? Array.from(String(payload.nick)).slice(0, 7).join('') : '') || '该用户未命名';
+      const auto = payload.auto === 0 ? false : true;
+      showEnvelope(nick, auto);
     } catch (e) {
       console.warn('share load failed:', e);
       loadingEl.classList.remove('on');
@@ -1644,6 +2459,7 @@ var QRLib=(()=>{var or=(L,T)=>()=>(T||L((T={exports:{}}).exports,T),T.exports);v
 
   buildChips();
   buildSegs();
+  initShareSettings();
   renderRecent();
   img = makeDemo();
   resizeNow();
